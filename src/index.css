@@ -190,6 +190,11 @@ h1 {
   margin-bottom: 0.5rem;
 }
 
+.table-card h3 {
+  margin-top: 0;
+  margin-bottom: 0.4rem;
+}
+
 .table-wrap {
   overflow-x: auto;
 }
@@ -298,6 +303,22 @@ th {
   font-size: clamp(1.2rem, 2.4vw, 1.8rem);
 }
 
+.sensor-history-grid {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 1rem;
+}
+
+.inner-card {
+  margin-top: 0;
+}
+
+.chart-wrap {
+  margin-top: 0.5rem;
+  height: 300px;
+}
+
 @media (max-width: 760px) {
   .header-card {
     flex-direction: column;
@@ -308,6 +329,10 @@ th {
   }
 
   .mini-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .sensor-history-grid {
     grid-template-columns: 1fr;
   }
 }

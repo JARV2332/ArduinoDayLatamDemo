@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { supabase, supabaseConfigError } from './lib/supabaseClient'
 
 function formatMetric(value, suffix) {
@@ -15,6 +25,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true)
   const [realtimeStatus, setRealtimeStatus] = useState('connecting')
   const [allReadings, setAllReadings] = useState([])
+  const [selectedSensor, setSelectedSensor] = useState('todos')
   const [reportDevice, setReportDevice] = useState('todos')
   const [isExporting, setIsExporting] = useState(false)
   const [alertThresholds, setAlertThresholds] = useState({ temp: 30, hum: 75 })
@@ -118,6 +129,28 @@ export default function App() {
     if (reportDevice === 'todos') return allReadings
     return allReadings.filter((row) => row.dispositivo_id === reportDevice)
   }, [allReadings, reportDevice])
+
+  const filteredSensorRows = useMemo(() => {
+    if (selectedSensor === 'todos') return allReadings
+    return allReadings.filter((row) => row.dispositivo_id === selectedSensor)
+  }, [allReadings, selectedSensor])
+
+  const sensorChartData = useMemo(
+    () =>
+      [...filteredSensorRows]
+        .reverse()
+        .slice(-30)
+        .map((row) => ({
+          hora: new Date(row.created_at).toLocaleTimeString('es-MX', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }),
+          temperatura: Number(row.temperatura),
+          humedad: Number(row.humedad),
+        })),
+    [filteredSensorRows],
+  )
 
   const reportStats = useMemo(() => {
     if (!filteredReportRows.length) return null
@@ -334,7 +367,24 @@ export default function App() {
       {activeView === 'sensores' && (
         <section className="table-card">
           <h2>Sensores detectados</h2>
-          <p className="subtle">Vista de dispositivos activos y su ultima lectura.</p>
+          <p className="subtle">Selecciona un sensor para ver historial y graficas de su telemetria.</p>
+          <div className="report-controls">
+            <label htmlFor="sensorFilter">Sensor:</label>
+            <select
+              id="sensorFilter"
+              value={selectedSensor}
+              onChange={(event) => setSelectedSensor(event.target.value)}
+            >
+              <option value="todos">todos</option>
+              {sensorSummary.map((sensor) => (
+                <option key={sensor.device} value={sensor.device}>
+                  {sensor.device}
+                </option>
+              ))}
+            </select>
+            <span className="subtle">Historial visible: {filteredSensorRows.length} lecturas</span>
+          </div>
+
           <div className="table-wrap">
             <table>
               <thead>
@@ -364,6 +414,57 @@ export default function App() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          <div className="sensor-history-grid">
+            <article className="table-card inner-card">
+              <h3>Grafica de tendencia</h3>
+              <p className="subtle">Ultimas 30 lecturas del sensor seleccionado.</p>
+              <div className="chart-wrap">
+                {sensorChartData.length ? (
+                  <ResponsiveContainer width="100%" height={290}>
+                    <LineChart data={sensorChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#64748b44" />
+                      <XAxis dataKey="hora" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="temperatura" stroke="#f97316" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="humedad" stroke="#38bdf8" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <p className="subtle">No hay datos para graficar.</p>
+                )}
+              </div>
+            </article>
+
+            <article className="table-card inner-card">
+              <h3>Historial de lecturas</h3>
+              <p className="subtle">Eventos recientes para el sensor seleccionado.</p>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Sensor</th>
+                      <th>Temperatura</th>
+                      <th>Humedad</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredSensorRows.slice(0, 20).map((row) => (
+                      <tr key={`hist-${row.id}`}>
+                        <td>{new Date(row.created_at).toLocaleString('es-MX')}</td>
+                        <td>{row.dispositivo_id}</td>
+                        <td>{Number(row.temperatura).toFixed(1)} C</td>
+                        <td>{Number(row.humedad).toFixed(1)} %</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </article>
           </div>
         </section>
       )}

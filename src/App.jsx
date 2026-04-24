@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { supabase } from './lib/supabaseClient'
+import { supabase, supabaseConfigError } from './lib/supabaseClient'
 
 function formatMetric(value, suffix) {
   if (value === null || value === undefined) return '--'
@@ -26,6 +26,12 @@ export default function App() {
   }, [theme])
 
   useEffect(() => {
+    if (!supabase) {
+      setIsLoading(false)
+      setRealtimeStatus('disconnected')
+      return () => {}
+    }
+
     let isMounted = true
 
     const loadInitialData = async () => {
@@ -141,6 +147,7 @@ export default function App() {
   }, [latest, alertThresholds])
 
   const injectFakeReading = async () => {
+    if (!supabase) return
     setIsInjecting(true)
     try {
       const payload = {
@@ -206,6 +213,16 @@ export default function App() {
 
   return (
     <main className="app-shell">
+      {supabaseConfigError && (
+        <section className="alerts-card">
+          <strong>Configuracion incompleta en despliegue</strong>
+          <ul>
+            <li>{supabaseConfigError}.</li>
+            <li>Configura esas variables en Vercel y redeploy.</li>
+          </ul>
+        </section>
+      )}
+
       <section className="header-card">
         <div>
           <p className="eyebrow">Arduino Day LATAM</p>

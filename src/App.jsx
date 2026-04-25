@@ -237,7 +237,8 @@ export default function App() {
       })
 
       doc.setFontSize(9)
-      doc.text('Desarrollado por Jorge Romero Villanueva - Todos los derechos reservados', 14, 285)
+      doc.text('Desarrollado por Jorge Romero Villanueva | jromerodev28@gmail.com', 14, 281)
+      doc.text('Todos los derechos reservados', 14, 286)
       doc.save(`reporte-iot-${now.getTime()}.pdf`)
     } finally {
       setIsExporting(false)
@@ -563,6 +564,7 @@ export default function App() {
 
       <footer className="legal-footer">
         <p>Desarrollado por Jorge Romero Villanueva</p>
+        <p>Contacto: jromerodev28@gmail.com</p>
         <p>Todos los derechos reservados {new Date().getFullYear()}</p>
       </footer>
     </main>
